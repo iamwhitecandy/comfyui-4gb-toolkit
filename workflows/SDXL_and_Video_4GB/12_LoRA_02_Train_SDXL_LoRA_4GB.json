@@ -1,0 +1,172 @@
+{
+  "id": "a1b2c3d4-1414-4000-8000-000000000014",
+  "revision": 0,
+  "last_node_id": 7,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CheckpointLoaderSimple",
+      "pos": [40, 120],
+      "size": [400, 98],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [1]},
+        {"name": "CLIP", "type": "CLIP", "slot_index": 1, "links": null},
+        {"name": "VAE", "type": "VAE", "slot_index": 2, "links": null}
+      ],
+      "title": "1. Базовая модель (SDXL Base 1.0 / Juggernaut XL)",
+      "properties": {"Node name for S&R": "CheckpointLoaderSimple"},
+      "widgets_values": ["sdxl_base_1.0.safetensors"]
+    },
+    {
+      "id": 2,
+      "type": "LoadTrainingDataset",
+      "pos": [40, 265],
+      "size": [400, 82],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "latents", "type": "LATENT", "slot_index": 0, "links": [2]},
+        {"name": "conditioning", "type": "CONDITIONING", "slot_index": 1, "links": [3]}
+      ],
+      "title": "2. Загрузка кэша датасета (из воркфлоу 11)",
+      "properties": {"Node name for S&R": "LoadTrainingDataset"},
+      "widgets_values": ["my_sdxl_lora"]
+    },
+    {
+      "id": 3,
+      "type": "ResolutionBucket",
+      "pos": [490, 265],
+      "size": [240, 82],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {"name": "latents", "type": "LATENT", "link": 2},
+        {"name": "conditioning", "type": "CONDITIONING", "link": 3}
+      ],
+      "outputs": [
+        {"name": "latents", "type": "LATENT", "slot_index": 0, "links": [4]},
+        {"name": "conditioning", "type": "CONDITIONING", "slot_index": 1, "links": [5]}
+      ],
+      "title": "Бакеты разрешений",
+      "properties": {"Node name for S&R": "ResolutionBucket"},
+      "widgets_values": []
+    },
+    {
+      "id": 4,
+      "type": "TrainLoraNode",
+      "pos": [790, 80],
+      "size": [360, 530],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 1},
+        {"name": "latents", "type": "LATENT", "link": 4},
+        {"name": "positive", "type": "CONDITIONING", "link": 5}
+      ],
+      "outputs": [
+        {"name": "lora", "type": "LORA_MODEL", "slot_index": 0, "links": [6]},
+        {"name": "loss_map", "type": "LOSS_MAP", "slot_index": 1, "links": [7]},
+        {"name": "steps", "type": "INT", "slot_index": 2, "links": [8]}
+      ],
+      "title": "3. Train SDXL LoRA (проверено на RTX 3050 4GB: ~2.4 ГБ пик)",
+      "properties": {"Node name for S&R": "TrainLoraNode"},
+      "widgets_values": [
+        1,
+        2,
+        300,
+        0.0001,
+        16,
+        "AdamW",
+        "MSE",
+        42,
+        "fixed",
+        "bf16",
+        "bf16",
+        false,
+        "LoRA",
+        true,
+        2,
+        true,
+        "[None]",
+        true,
+        false
+      ],
+      "color": "#322",
+      "bgcolor": "#423"
+    },
+    {
+      "id": 5,
+      "type": "SaveLoRA",
+      "pos": [1210, 80],
+      "size": [340, 100],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {"name": "lora", "type": "LORA_MODEL", "link": 6},
+        {"name": "steps", "type": "INT", "widget": {"name": "steps"}, "link": 8}
+      ],
+      "outputs": [],
+      "title": "Сохранение LoRA → ComfyUI/output/loras/",
+      "properties": {"Node name for S&R": "SaveLoRA"},
+      "widgets_values": ["loras/my_sdxl_lora", 0]
+    },
+    {
+      "id": 6,
+      "type": "LossGraphNode",
+      "pos": [1210, 220],
+      "size": [460, 360],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "loss", "type": "LOSS_MAP", "link": 7}
+      ],
+      "outputs": [],
+      "title": "График Loss",
+      "properties": {"Node name for S&R": "LossGraphNode"},
+      "widgets_values": ["lora_loss/my_sdxl_lora"]
+    },
+    {
+      "id": 7,
+      "type": "MarkdownNote",
+      "pos": [40, 395],
+      "size": [690, 240],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Важно перед запуском (RTX 3050 4GB)",
+      "properties": {},
+      "widgets_values": [
+        "## Чистое обучение SDXL LoRA на 4 ГБ VRAM\n\n- **Перед нажатием Run** обязательно нажми кнопку **Unload Models / Free VRAM** (иконка корзины/метлы в верхней панели ComfyUI), либо перезапусти `run_nvidia_gpu_4gb.bat` — чтобы `VAE` и `CLIP` от предыдущего шага не занимали память!\n- Проверенный пресет на твоей RTX 3050 4 ГБ: `offloading=true`, `gradient_checkpointing=true`, `checkpoint_depth=2`, `bucket_mode=true`, `bf16`, `rank=16` → **пик ~2.4 ГБ VRAM, ~5.2 сек/шаг** (300 шагов ≈ 25–30 минут).\n- Можно дообучать уже сохраненную LoRA: выбери её в `existing_lora`.\n- После завершения забери файл `.safetensors` из `ComfyUI/output/loras/`, скопируй в `ComfyUI/models/loras/` и включи ноду `LoraLoader` (`Ctrl+B`) в воркфлоу **`01`** или **`10`**."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    }
+  ],
+  "links": [
+    [1, 1, 0, 4, 0, "MODEL"],
+    [2, 2, 0, 3, 0, "LATENT"],
+    [3, 2, 1, 3, 1, "CONDITIONING"],
+    [4, 3, 0, 4, 1, "LATENT"],
+    [5, 3, 1, 4, 2, "CONDITIONING"],
+    [6, 4, 0, 5, 0, "LORA_MODEL"],
+    [7, 4, 1, 6, 0, "LOSS_MAP"],
+    [8, 4, 2, 5, 1, "INT"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

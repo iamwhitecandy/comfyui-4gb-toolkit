@@ -1,0 +1,158 @@
+{
+  "id": "a1b2c3d4-1313-4000-8000-000000000013",
+  "revision": 0,
+  "last_node_id": 7,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoRADatasetFolderPrepare",
+      "pos": [40, 80],
+      "size": [440, 260],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "report", "type": "STRING", "slot_index": 0, "links": [1]},
+        {"name": "ready_subfolder", "type": "STRING", "slot_index": 1, "links": null}
+      ],
+      "title": "1. Подготовка фото и экспорт Kohya/Cloud ZIP",
+      "properties": {"Node name for S&R": "LoRADatasetFolderPrepare"},
+      "widgets_values": [
+        "input/lora_dataset",
+        "my_sdxl_lora",
+        "ohwx person",
+        768,
+        10,
+        true,
+        true
+      ],
+      "color": "#233",
+      "bgcolor": "#345"
+    },
+    {
+      "id": 2,
+      "type": "ShowTextPrompt",
+      "pos": [530, 80],
+      "size": [480, 260],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "text", "type": "STRING", "link": 1}
+      ],
+      "outputs": [
+        {"name": "text", "type": "STRING", "slot_index": 0, "links": null}
+      ],
+      "title": "Отчет подготовки (бакеты + путь к ZIP)",
+      "properties": {"Node name for S&R": "ShowTextPrompt"},
+      "widgets_values": [""]
+    },
+    {
+      "id": 3,
+      "type": "CheckpointLoaderSimple",
+      "pos": [40, 420],
+      "size": [440, 98],
+      "flags": {},
+      "order": 2,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": null},
+        {"name": "CLIP", "type": "CLIP", "slot_index": 1, "links": [2]},
+        {"name": "VAE", "type": "VAE", "slot_index": 2, "links": [3]}
+      ],
+      "title": "2. Модель для кодирования VAE + CLIP (Ctrl+B включить)",
+      "properties": {"Node name for S&R": "CheckpointLoaderSimple"},
+      "widgets_values": ["sdxl_base_1.0.safetensors"]
+    },
+    {
+      "id": 4,
+      "type": "LoadImageTextDataSetFromFolder",
+      "pos": [40, 560],
+      "size": [440, 82],
+      "flags": {},
+      "order": 3,
+      "mode": 4,
+      "inputs": [],
+      "outputs": [
+        {"name": "images", "type": "IMAGE", "slot_index": 0, "links": [4]},
+        {"name": "texts", "type": "STRING", "slot_index": 1, "links": [5]}
+      ],
+      "title": "Загрузка пар (фото + .txt) из ComfyUI/input/",
+      "properties": {"Node name for S&R": "LoadImageTextDataSetFromFolder"},
+      "widgets_values": ["lora_ready_my_sdxl_lora"]
+    },
+    {
+      "id": 5,
+      "type": "MakeTrainingDataset",
+      "pos": [530, 460],
+      "size": [280, 120],
+      "flags": {},
+      "order": 4,
+      "mode": 4,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 4},
+        {"name": "vae", "type": "VAE", "link": 3},
+        {"name": "clip", "type": "CLIP", "link": 2},
+        {"name": "texts", "type": "STRING", "link": 5}
+      ],
+      "outputs": [
+        {"name": "latents", "type": "LATENT", "slot_index": 0, "links": [6]},
+        {"name": "conditioning", "type": "CONDITIONING", "slot_index": 1, "links": [7]}
+      ],
+      "title": "Кодирование VAE + CLIP",
+      "properties": {"Node name for S&R": "MakeTrainingDataset"},
+      "widgets_values": []
+    },
+    {
+      "id": 6,
+      "type": "SaveTrainingDataset",
+      "pos": [860, 460],
+      "size": [320, 110],
+      "flags": {},
+      "order": 5,
+      "mode": 4,
+      "inputs": [
+        {"name": "latents", "type": "LATENT", "link": 6},
+        {"name": "conditioning", "type": "CONDITIONING", "link": 7}
+      ],
+      "outputs": [],
+      "title": "Сохранить кэш датасета в ComfyUI/datasets/",
+      "properties": {"Node name for S&R": "SaveTrainingDataset"},
+      "widgets_values": ["my_sdxl_lora", 1000]
+    },
+    {
+      "id": 7,
+      "type": "MarkdownNote",
+      "pos": [1050, 80],
+      "size": [520, 310],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Инструкция: Подготовка и кэширование датасета под 4 ГБ VRAM",
+      "properties": {},
+      "widgets_values": [
+        "## Зачем этот шаг отделён от обучения?\nНа RTX 3050 4 ГБ VRAM если кодировать VAE+CLIP и сразу обучать UNet в одном запуске, VRAM фрагментируется. Сохранение кэша на диск (`SaveTrainingDataset`) освобождает 100% памяти под обучение (пик всего **~2.4 ГБ VRAM**!).\n\n### Порядок действий:\n1. Сначала сделай промпты (`.txt`) для фото в `ComfyUI/input/lora_dataset` через воркфлоу **`Krea2_4GB/03_Krea2_Dataset_Caption_And_Prep.json`**.\n2. Нажми **Run** сейчас — нода **1** нормализует все фото до `768px` (кратно 64) в `input/lora_ready_my_sdxl_lora` И соберет готовый **Kohya/Cloud ZIP** в `output/lora_datasets/`.\n3. Теперь нажми **Ctrl+B** на нодах **1–2** (заглушить), нажми **Ctrl+B** на нодах **3–6** (включить) и нажми **Run** — латенты и промпты сохранятся в `ComfyUI/datasets/my_sdxl_lora`.\n4. Переходи в **`12_LoRA_02_Train_SDXL_LoRA_4GB.json`** для самого обучения!"
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "STRING"],
+    [2, 3, 1, 5, 2, "CLIP"],
+    [3, 3, 2, 5, 1, "VAE"],
+    [4, 4, 0, 5, 0, "IMAGE"],
+    [5, 4, 1, 5, 3, "STRING"],
+    [6, 5, 0, 6, 0, "LATENT"],
+    [7, 5, 1, 6, 1, "CONDITIONING"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

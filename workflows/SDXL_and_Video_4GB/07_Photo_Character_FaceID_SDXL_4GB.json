@@ -1,0 +1,234 @@
+{
+  "id": "a1b2c3d4-7777-4000-8000-000000000007",
+  "revision": 0,
+  "last_node_id": 12,
+  "last_link_id": 14,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CheckpointLoaderSimple",
+      "pos": [40, 80],
+      "size": [360, 98],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": [1]},
+        {"name": "CLIP", "type": "CLIP", "links": [2, 3]},
+        {"name": "VAE", "type": "VAE", "links": [4]}
+      ],
+      "properties": {"Node name for S&R": "CheckpointLoaderSimple"},
+      "widgets_values": ["RealVisXL_V5.0_Lightning_fp16.safetensors"]
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [40, 230],
+      "size": [360, 340],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "slot_index": 0, "links": [7]},
+        {"name": "MASK", "type": "MASK", "slot_index": 1, "links": null}
+      ],
+      "title": "Фото персонажа (1 портрет, лицо крупно)",
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 3,
+      "type": "IPAdapterUnifiedLoaderFaceID",
+      "pos": [450, 80],
+      "size": [340, 126],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 1},
+        {"name": "ipadapter", "type": "IPADAPTER", "link": null}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [5]},
+        {"name": "ipadapter", "type": "IPADAPTER", "slot_index": 1, "links": [6]}
+      ],
+      "title": "Загрузчик FaceID Plus v2 (CPU — экономия 4 ГБ VRAM)",
+      "properties": {"Node name for S&R": "IPAdapterUnifiedLoaderFaceID"},
+      "widgets_values": ["FACEID PLUS V2", 0.55, "CPU"]
+    },
+    {
+      "id": 4,
+      "type": "IPAdapterFaceID",
+      "pos": [450, 250],
+      "size": [340, 322],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 5},
+        {"name": "ipadapter", "type": "IPADAPTER", "link": 6},
+        {"name": "image", "type": "IMAGE", "link": 7},
+        {"name": "image_negative", "type": "IMAGE", "link": null},
+        {"name": "attn_mask", "type": "MASK", "link": null},
+        {"name": "clip_vision", "type": "CLIP_VISION", "link": null},
+        {"name": "insightface", "type": "INSIGHTFACE", "link": null}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [8]},
+        {"name": "face_image", "type": "IMAGE", "slot_index": 1, "links": [14]}
+      ],
+      "title": "Перенос лица (FaceID Plus v2)",
+      "properties": {"Node name for S&R": "IPAdapterFaceID"},
+      "widgets_values": [0.7, 1.0, "linear", "concat", 0.0, 0.9, "V only"]
+    },
+    {
+      "id": 11,
+      "type": "PreviewImage",
+      "pos": [450, 620],
+      "size": [260, 260],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 14}
+      ],
+      "outputs": [],
+      "title": "Распознанное лицо (проверка)",
+      "properties": {"Node name for S&R": "PreviewImage"}
+    },
+    {
+      "id": 5,
+      "type": "CLIPTextEncode",
+      "pos": [840, 80],
+      "size": [430, 190],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [{"name": "clip", "type": "CLIP", "link": 2}],
+      "outputs": [{"name": "CONDITIONING", "type": "CONDITIONING", "links": [9]}],
+      "title": "Positive Prompt (новая поза, одежда и локация)",
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["candid cinematic photograph of a young woman with platinum white hair with bangs and bright green eyes sitting casually on old stone stairs in a quiet European street, wearing an oversized beige knit sweater, loose blue jeans, and white sneakers, resting her chin on her hand and looking softly at the camera, warm golden hour sunlight, soft shadows, natural skin texture, shallow depth of field, 35mm lens, photorealistic, high detail"],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 6,
+      "type": "CLIPTextEncode",
+      "pos": [840, 310],
+      "size": [430, 140],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [{"name": "clip", "type": "CLIP", "link": 3}],
+      "outputs": [{"name": "CONDITIONING", "type": "CONDITIONING", "links": [10]}],
+      "title": "Negative Prompt (чего избегать)",
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["lowres, blurry, bad anatomy, deformed, extra fingers, bad hands, mutated, watermark, text, logo, oversaturated, cartoon, 3d render, plastic skin"],
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "id": 7,
+      "type": "EmptyLatentImage",
+      "pos": [840, 490],
+      "size": [320, 110],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "LATENT", "type": "LATENT", "links": [11]}],
+      "title": "Размер картинки (SDXL портрет 2:3)",
+      "properties": {"Node name for S&R": "EmptyLatentImage"},
+      "widgets_values": [832, 1216, 1]
+    },
+    {
+      "id": 8,
+      "type": "KSampler",
+      "pos": [1320, 140],
+      "size": [320, 262],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 8},
+        {"name": "positive", "type": "CONDITIONING", "link": 9},
+        {"name": "negative", "type": "CONDITIONING", "link": 10},
+        {"name": "latent_image", "type": "LATENT", "link": 11}
+      ],
+      "outputs": [{"name": "LATENT", "type": "LATENT", "links": [12]}],
+      "title": "KSampler (генерация сцены с нуля + FaceID)",
+      "properties": {"Node name for S&R": "KSampler"},
+      "widgets_values": [42424242, "randomize", 8, 2.0, "dpmpp_sde", "karras", 1.0]
+    },
+    {
+      "id": 9,
+      "type": "VAEDecodeTiled",
+      "pos": [1690, 140],
+      "size": [260, 146],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {"name": "samples", "type": "LATENT", "link": 12},
+        {"name": "vae", "type": "VAE", "link": 4}
+      ],
+      "outputs": [{"name": "IMAGE", "type": "IMAGE", "links": [13]}],
+      "properties": {"Node name for S&R": "VAEDecodeTiled"},
+      "widgets_values": [512, 64, 64, 8]
+    },
+    {
+      "id": 10,
+      "type": "SaveImage",
+      "pos": [2000, 100],
+      "size": [480, 560],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [{"name": "images", "type": "IMAGE", "link": 13}],
+      "outputs": [],
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["photo/SDXL_FaceID"]
+    },
+    {
+      "id": 12,
+      "type": "MarkdownNote",
+      "pos": [40, 610],
+      "size": [360, 330],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Как пользоваться (Персонаж в новой сцене)",
+      "properties": {},
+      "widgets_values": [
+        "## Перенос лица в любую новую позу и сцену (FaceID Plus v2)\n\n1. Загрузи 1 чёткое фото человека в **Фото персонажа** (желательно без стрелок/рамок интерфейса).\n2. В **Positive Prompt** опиши новую позу, одежду и фон + укажи цвет волос/глаз персонажа (так сходство будет точнее).\n3. Сцена рисуется **с нуля**, поэтому старая поза и фон не ломают кадр.\n4. **Настройка похожести:**\n   - `weight` (`0.60–0.85`): общая сила переноса лица.\n   - `weight_faceidv2` (`0.8–1.5`): перенос волос/кожи/объёма.\n   - `lora_strength` (`0.45–0.65`): если лицо кажется «пережатым» — уменьши.\n5. Сохраняется в `ComfyUI/output/photo/`."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    }
+  ],
+  "links": [
+    [1, 1, 0, 3, 0, "MODEL"],
+    [2, 1, 1, 5, 0, "CLIP"],
+    [3, 1, 1, 6, 0, "CLIP"],
+    [4, 1, 2, 9, 1, "VAE"],
+    [5, 3, 0, 4, 0, "MODEL"],
+    [6, 3, 1, 4, 1, "IPADAPTER"],
+    [7, 2, 0, 4, 2, "IMAGE"],
+    [8, 4, 0, 8, 0, "MODEL"],
+    [9, 5, 0, 8, 1, "CONDITIONING"],
+    [10, 6, 0, 8, 2, "CONDITIONING"],
+    [11, 7, 0, 8, 3, "LATENT"],
+    [12, 8, 0, 9, 0, "LATENT"],
+    [13, 9, 0, 10, 0, "IMAGE"],
+    [14, 4, 1, 11, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

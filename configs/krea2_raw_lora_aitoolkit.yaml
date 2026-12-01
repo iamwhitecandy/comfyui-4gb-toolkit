@@ -1,0 +1,66 @@
+# Ostris AI-Toolkit config for training a Krea 2 LoRA on krea/Krea-2-Raw
+# Recommended cloud GPU: 1x RTX 4090 (24 GB) or A40 / L40S / RTX A6000 (48 GB).
+# Usage:
+#   1. Unzip `<dataset_name>_krea2_cloud.zip` into `/workspace/datasets/my_krea2_lora`
+#   2. Replace `name`, `trigger_word`, and sample prompts below
+#   3. Run: `python run.py /workspace/krea2_raw_lora_aitoolkit.yaml`
+
+job: extension
+config:
+  name: "my_krea2_lora_v1"
+  process:
+    - type: diffusion_trainer
+      training_folder: "/workspace/output"
+      device: "cuda:0"
+      trigger_word: "ohwx subject"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+        dropout: 0.05
+      save:
+        dtype: "bf16"
+        save_every: 250
+        max_step_saves_to_keep: 4
+        push_to_hub: false
+      datasets:
+        - folder_path: "/workspace/datasets/my_krea2_lora"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [512, 768, 1024]
+      train:
+        batch_size: 1
+        steps: 1500
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        dtype: "bf16"
+        ema_config:
+          use_ema: false
+      model:
+        name_or_path: "krea/Krea-2-Raw"
+        arch: "krea2"
+        quantize: true
+        qtype: "qfloat8"
+        quantize_te: true
+        qtype_te: "qfloat8"
+        low_vram: true
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 832
+        height: 1216
+        prompts:
+          - "ohwx subject, natural candid portrait photo in warm afternoon window light, realistic skin texture, shallow depth of field, 35mm lens"
+          - "ohwx subject sitting in a sunlit coffee shop, relaxed expression, casual jacket, soft natural daylight, candid editorial photography"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 3.5
+        sample_steps: 28

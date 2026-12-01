@@ -1,0 +1,122 @@
+{
+  "comfyui_baseline": {
+    "version": "v0.46.0",
+    "commit": "a277b5b",
+    "python": "3.13",
+    "torch": "2.14.1+cu130",
+    "note": "Requires a ComfyUI build with native Krea 2 support (CLIPType.KREA2 / krea2 in CLIPLoader)."
+  },
+  "core": [
+    {
+      "name": "ComfyUI-GGUF",
+      "repo": "https://github.com/city96/ComfyUI-GGUF.git",
+      "commit": "6ea2651",
+      "used_for": "UnetLoaderGGUF (loading quantized Krea 2 Q4_0/Q2_K GGUF diffusion models on 4GB VRAM)"
+    },
+    {
+      "name": "rgthree-comfy",
+      "repo": "https://github.com/rgthree/rgthree-comfy.git",
+      "commit": "bc48c6a",
+      "used_for": "Power Lora Loader (rgthree), Seed (rgthree), Fast Groups Bypasser (rgthree)"
+    },
+    {
+      "name": "ComfyUI-Image-Saver",
+      "repo": "https://github.com/alexopus/ComfyUI-Image-Saver.git",
+      "commit": "8d54809",
+      "used_for": "Image Saver Simple, Image Saver Metadata, Input Parameters, Any to String"
+    },
+    {
+      "name": "ComfyUI_essentials",
+      "repo": "https://github.com/cubiq/ComfyUI_essentials.git",
+      "commit": "9d9f4be",
+      "used_for": "GetImageSize+, ImageResize+ (Second Pass Upscale subgraph)"
+    },
+    {
+      "name": "ComfyUI-Custom-Scripts",
+      "repo": "https://github.com/pythongosssss/ComfyUI-Custom-Scripts.git",
+      "commit": "609f3af",
+      "used_for": "MathExpression|pysssss (Second Pass Upscale subgraph)"
+    },
+    {
+      "name": "ComfyUI-Impact-Pack",
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git",
+      "commit": "e98ec4a",
+      "used_for": "FaceDetailer, SAMLoader"
+    },
+    {
+      "name": "ComfyUI-Impact-Subpack",
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack.git",
+      "commit": "50c7b71",
+      "used_for": "UltralyticsDetectorProvider (requires configs/ComfyUI-Impact-Subpack/model-whitelist.txt on PyTorch 2.6+)"
+    },
+    {
+      "name": "comfyui-krea2edit",
+      "repo": "https://github.com/lbouaraba/comfyui-krea2edit.git",
+      "commit": "13ef60f",
+      "used_for": "Krea2EditModelPatch v2, Krea2EditGroundedEncode (required for 02_Krea2_Edit.json and 06_Krea2_Edit_With_LoRA.json)"
+    }
+  ],
+  "extended": [
+    {
+      "name": "ComfyUI-ReActor",
+      "repo": "https://github.com/Gourieff/ComfyUI-ReActor.git",
+      "commit": "9f2ac3c",
+      "used_for": "FaceSwap workflow (SDXL_and_Video_4GB)"
+    },
+    {
+      "name": "ComfyUI-VideoHelperSuite",
+      "repo": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git",
+      "commit": "4d907be",
+      "used_for": "Wan 2.1 video workflows (SDXL_and_Video_4GB)"
+    },
+    {
+      "name": "ComfyUI_IPAdapter_plus",
+      "repo": "https://github.com/cubiq/ComfyUI_IPAdapter_plus.git",
+      "commit": "a0f451a",
+      "used_for": "SDXL FaceID / IPAdapter workflows (SDXL_and_Video_4GB)"
+    }
+  ],
+  "local_core_nodes": [
+    {
+      "name": "ComfyUI_LocalVLM",
+      "source_dir": "local_custom_nodes/ComfyUI_LocalVLM",
+      "llama_vulkan_required": true,
+      "note": "Local GGUF VLM image captioner, batch folder .txt generator, LoRA dataset preparer, and film grain post-processor. Requires llama.cpp Windows Vulkan x64 unpacked into ComfyUI_LocalVLM/bin/llama-vulkan/."
+    }
+  ],
+  "local_extended_nodes": [
+    {
+      "name": "ComfyUI_PersonSwap_Tools",
+      "source_dir": "local_custom_nodes/ComfyUI_PersonSwap_Tools",
+      "note": "YOLO11 segmentation, COCO-17 to OpenPose-18 skeleton extraction, donor isolation, and mask background restoration (09_Photo_PersonSwap_SDXL_4GB.json)."
+    }
+  ],
+  "python_packages_core": {
+    "safe_no_deps": [
+      "gguf",
+      "piexif",
+      "dill",
+      "simpleeval",
+      "segment-anything",
+      "contourpy",
+      "cycler",
+      "fonttools",
+      "kiwisolver",
+      "pyparsing",
+      "python-dateutil",
+      "six",
+      "imageio",
+      "lazy-loader",
+      "tifffile",
+      "ultralytics-thop"
+    ],
+    "if_missing_check_only": [
+      "ultralytics",
+      "scikit-image",
+      "scipy",
+      "matplotlib",
+      "opencv-python-headless"
+    ],
+    "warning": "Avoid blind 'pip install -r requirements.txt' from older custom node packs on Python 3.13 + PyTorch 2.14 + Transformers 5.x to prevent downgrading torch or transformers."
+  }
+}

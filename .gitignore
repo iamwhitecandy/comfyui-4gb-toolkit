@@ -1,0 +1,30 @@
+# Model weights, checkpoints, and binaries
+*.safetensors
+*.gguf
+*.ckpt
+*.pth
+*.pt
+*.bin
+*.onnx
+*.pkl
+*.exe
+*.dll
+*.zip
+*.7z
+*.tar.gz
+
+# Secrets and API keys
+.env
+.env.*
+*.key
+*.token
+secrets.*
+
+# Python & OS clutter
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

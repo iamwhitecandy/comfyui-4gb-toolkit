@@ -1,0 +1,266 @@
+{
+  "id": "a1b2c3d4-1010-4000-8000-000000000010",
+  "revision": 0,
+  "last_node_id": 12,
+  "last_link_id": 14,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [40, 120],
+      "size": [340, 340],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "slot_index": 0, "links": [1]},
+        {"name": "MASK", "type": "MASK", "slot_index": 1, "links": null}
+      ],
+      "title": "1. Загрузи исходное фото (референс)",
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 2,
+      "type": "LocalVLMImageToPrompt",
+      "pos": [430, 80],
+      "size": [400, 440],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "image", "type": "IMAGE", "link": 1}
+      ],
+      "outputs": [
+        {"name": "prompt", "type": "STRING", "slot_index": 0, "links": [2]}
+      ],
+      "title": "2. Локальный VLM: Фото → Промпт",
+      "properties": {"Node name for S&R": "LocalVLMImageToPrompt"},
+      "widgets_values": [
+        "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+        "auto",
+        "SDXL Photorealistic",
+        "auto_4gb",
+        "",
+        "",
+        "raw candid photograph, natural skin texture, realistic lighting, sharp focus",
+        "Describe this image concisely in 60-90 words for SDXL photorealistic generation, no negative phrasing.",
+        160,
+        0.35,
+        768,
+        42,
+        "fixed"
+      ],
+      "color": "#223",
+      "bgcolor": "#335"
+    },
+    {
+      "id": 3,
+      "type": "ShowTextPrompt",
+      "pos": [870, 80],
+      "size": [420, 220],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {"name": "text", "type": "STRING", "link": 2}
+      ],
+      "outputs": [
+        {"name": "text", "type": "STRING", "slot_index": 0, "links": [3]}
+      ],
+      "title": "Сгенерированный промпт (можно скопировать)",
+      "properties": {"Node name for S&R": "ShowTextPrompt"},
+      "widgets_values": [""]
+    },
+    {
+      "id": 4,
+      "type": "CheckpointLoaderSimple",
+      "pos": [430, 580],
+      "size": [400, 98],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [4]},
+        {"name": "CLIP", "type": "CLIP", "slot_index": 1, "links": [5]},
+        {"name": "VAE", "type": "VAE", "slot_index": 2, "links": [6]}
+      ],
+      "title": "3. Модель фото (SDXL Base 1.0 / Juggernaut XL)",
+      "properties": {"Node name for S&R": "CheckpointLoaderSimple"},
+      "widgets_values": ["sdxl_base_1.0.safetensors"]
+    },
+    {
+      "id": 5,
+      "type": "LoraLoader",
+      "pos": [870, 580],
+      "size": [340, 126],
+      "flags": {},
+      "order": 4,
+      "mode": 4,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 4},
+        {"name": "clip", "type": "CLIP", "link": 5}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [7]},
+        {"name": "CLIP", "type": "CLIP", "slot_index": 1, "links": [8, 9]}
+      ],
+      "title": "Опционально: своя LoRA (Ctrl+B чтобы включить)",
+      "properties": {"Node name for S&R": "LoraLoader"},
+      "widgets_values": ["ip-adapter-faceid-plusv2_sdxl_lora.safetensors", 0.75, 0.75]
+    },
+    {
+      "id": 6,
+      "type": "CLIPTextEncode",
+      "pos": [870, 340],
+      "size": [420, 100],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 8},
+        {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": 3}
+      ],
+      "outputs": [
+        {"name": "CONDITIONING", "type": "CONDITIONING", "slot_index": 0, "links": [10]}
+      ],
+      "title": "Positive Prompt (из VLM автоматически)",
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": [""],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 7,
+      "type": "CLIPTextEncode",
+      "pos": [1340, 80],
+      "size": [380, 150],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 9}
+      ],
+      "outputs": [
+        {"name": "CONDITIONING", "type": "CONDITIONING", "slot_index": 0, "links": [11]}
+      ],
+      "title": "Negative Prompt",
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": ["lowres, blurry, bad anatomy, deformed, extra fingers, mutated hands, worst quality, low quality, jpeg artifacts, watermark, text, signature, cartoon, 3d render, cgi, plastic skin"],
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "id": 8,
+      "type": "EmptyLatentImage",
+      "pos": [1340, 270],
+      "size": [380, 110],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "LATENT", "type": "LATENT", "slot_index": 0, "links": [12]}
+      ],
+      "title": "Размер новой картинки (SDXL)",
+      "properties": {"Node name for S&R": "EmptyLatentImage"},
+      "widgets_values": [832, 1216, 1]
+    },
+    {
+      "id": 9,
+      "type": "KSampler",
+      "pos": [1340, 420],
+      "size": [380, 262],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 7},
+        {"name": "positive", "type": "CONDITIONING", "link": 10},
+        {"name": "negative", "type": "CONDITIONING", "link": 11},
+        {"name": "latent_image", "type": "LATENT", "link": 12}
+      ],
+      "outputs": [
+        {"name": "LATENT", "type": "LATENT", "slot_index": 0, "links": [13]}
+      ],
+      "title": "4. Генерация фото (SDXL)",
+      "properties": {"Node name for S&R": "KSampler"},
+      "widgets_values": [424242, "randomize", 28, 3.8, "dpmpp_2m_sde", "karras", 1.0]
+    },
+    {
+      "id": 10,
+      "type": "VAEDecodeTiled",
+      "pos": [1770, 420],
+      "size": [260, 146],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {"name": "samples", "type": "LATENT", "link": 13},
+        {"name": "vae", "type": "VAE", "link": 6}
+      ],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "slot_index": 0, "links": [14]}
+      ],
+      "title": "VAEDecodeTiled (защита 4 ГБ VRAM)",
+      "properties": {"Node name for S&R": "VAEDecodeTiled"},
+      "widgets_values": [512, 64, 64, 8]
+    },
+    {
+      "id": 11,
+      "type": "SaveImage",
+      "pos": [2080, 120],
+      "size": [480, 560],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 14}
+      ],
+      "outputs": [],
+      "title": "Результат (output/sdxl_ref/)",
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["sdxl_ref/FromRef"]
+    },
+    {
+      "id": 12,
+      "type": "MarkdownNote",
+      "pos": [40, 500],
+      "size": [340, 290],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Памятка (RTX 3050 4GB)",
+      "properties": {},
+      "widgets_values": [
+        "## Фото → Промпт → Новое фото\n\n1. Загрузи референс в ноду **1** (воркфлоу извлекает текстовый промпт сцены/стиля, лицо конкретного человека оно не копирует).\n2. **Куда вписывать свои правки:**\n   - `extra_prefix` / `extra_suffix` — добавляют твои теги в начало или конец промпта от VLM.\n   - `custom_instruction` — это *команда самой VLM* (работает ТОЛЬКО при `prompt_style = Custom Instruction`), а не промпт SDXL!\n   - Если хочешь сгенерировать фото по своему готовому промпту (например с Civitai) — используй воркфлоу **`01_Photo_SDXL_Fast_4GB.json`**.\n3. Настройки **SDXL Base 1.0** и **Juggernaut XL v9**: оптимально `steps 26-30`, **`CFG 3.5-4.2`**, `dpmpp_2m_sde` + `karras`.\n4. После генерации промпта VLM автоматически выгружается из VRAM до старта SDXL."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "IMAGE"],
+    [2, 2, 0, 3, 0, "STRING"],
+    [3, 3, 0, 6, 1, "STRING"],
+    [4, 4, 0, 5, 0, "MODEL"],
+    [5, 4, 1, 5, 1, "CLIP"],
+    [6, 4, 2, 10, 1, "VAE"],
+    [7, 5, 0, 9, 0, "MODEL"],
+    [8, 5, 1, 6, 0, "CLIP"],
+    [9, 5, 1, 7, 0, "CLIP"],
+    [10, 6, 0, 9, 1, "CONDITIONING"],
+    [11, 7, 0, 9, 2, "CONDITIONING"],
+    [12, 8, 0, 9, 3, "LATENT"],
+    [13, 9, 0, 10, 0, "LATENT"],
+    [14, 10, 0, 11, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

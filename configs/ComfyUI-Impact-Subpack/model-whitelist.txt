@@ -1,0 +1,3 @@
+# Trusted YOLO detector filenames allowed under PyTorch 2.6+ weights_only checks
+face_yolov8m.pt
+hand_yolov8s.pt

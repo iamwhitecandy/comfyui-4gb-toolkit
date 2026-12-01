@@ -1,0 +1,383 @@
+{
+  "id": "e5f1a2b3-2026-4c05-8d19-000000000005",
+  "revision": 0,
+  "last_node_id": 18,
+  "last_link_id": 19,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UnetLoaderGGUF",
+      "pos": [40, 80],
+      "size": [340, 60],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [1]}
+      ],
+      "title": "Krea 2 Diffusion Model Q4_0 (GGUF)",
+      "properties": {"Node name for S&R": "UnetLoaderGGUF"},
+      "widgets_values": ["krea-2-Q4_0.gguf"]
+    },
+    {
+      "id": 2,
+      "type": "LoraLoaderModelOnly",
+      "pos": [40, 185],
+      "size": [340, 82],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 1}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [2]}
+      ],
+      "title": "1. Основная LoRA (персонаж)",
+      "properties": {"Node name for S&R": "LoraLoaderModelOnly"},
+      "widgets_values": ["krea\\custom_character_lora.safetensors", 0.9],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 3,
+      "type": "LoraLoaderModelOnly",
+      "pos": [40, 310],
+      "size": [340, 82],
+      "flags": {},
+      "order": 2,
+      "mode": 4,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 2}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [3]}
+      ],
+      "title": "2. Доп. LoRA стиля (Ctrl+B включить)",
+      "properties": {"Node name for S&R": "LoraLoaderModelOnly"},
+      "widgets_values": ["krea\\custom_style_lora.safetensors", 0.5],
+      "color": "#223",
+      "bgcolor": "#334"
+    },
+    {
+      "id": 4,
+      "type": "ModelSamplingAuraFlow",
+      "pos": [40, 435],
+      "size": [340, 60],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 3}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "slot_index": 0, "links": [4]}
+      ],
+      "title": "ModelSamplingAuraFlow (shift=4)",
+      "properties": {"Node name for S&R": "ModelSamplingAuraFlow"},
+      "widgets_values": [4]
+    },
+    {
+      "id": 5,
+      "type": "CLIPLoader",
+      "pos": [40, 540],
+      "size": [340, 106],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "CLIP", "type": "CLIP", "slot_index": 0, "links": [5]}
+      ],
+      "title": "CLIP Qwen3-VL 4B (обязательно CPU для 4GB VRAM)",
+      "properties": {"Node name for S&R": "CLIPLoader"},
+      "widgets_values": ["qwen3vl_4b_fp8_scaled.safetensors", "krea2", "cpu"]
+    },
+    {
+      "id": 6,
+      "type": "VAELoader",
+      "pos": [40, 690],
+      "size": [340, 60],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "VAE", "type": "VAE", "slot_index": 0, "links": [6, 7]}
+      ],
+      "title": "Wan 2.1 VAE",
+      "properties": {"Node name for S&R": "VAELoader"},
+      "widgets_values": ["wan_2.1_vae.safetensors"]
+    },
+    {
+      "id": 7,
+      "type": "LoadImage",
+      "pos": [440, 80],
+      "size": [340, 340],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "slot_index": 0, "links": [8]},
+        {"name": "MASK", "type": "MASK", "slot_index": 1, "links": null}
+      ],
+      "title": "Исходное изображение (Img2Img)",
+      "properties": {"Node name for S&R": "LoadImage"},
+      "widgets_values": ["example.png", "image"]
+    },
+    {
+      "id": 8,
+      "type": "ImageScaleToTotalPixels",
+      "pos": [440, 465],
+      "size": [340, 106],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {"name": "image", "type": "IMAGE", "link": 8}
+      ],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "slot_index": 0, "links": [9]}
+      ],
+      "title": "Масштаб под 4GB VRAM (0.8 MP)",
+      "properties": {"Node name for S&R": "ImageScaleToTotalPixels"},
+      "widgets_values": ["lanczos", 0.8, 64]
+    },
+    {
+      "id": 9,
+      "type": "VAEEncode",
+      "pos": [440, 615],
+      "size": [340, 60],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {"name": "pixels", "type": "IMAGE", "link": 9},
+        {"name": "vae", "type": "VAE", "link": 6}
+      ],
+      "outputs": [
+        {"name": "LATENT", "type": "LATENT", "slot_index": 0, "links": [10]}
+      ],
+      "title": "VAE Encode (в латент для KSampler)",
+      "properties": {"Node name for S&R": "VAEEncode"},
+      "widgets_values": []
+    },
+    {
+      "id": 10,
+      "type": "PrimitiveStringMultiline",
+      "pos": [840, 80],
+      "size": [420, 88],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "STRING", "type": "STRING", "slot_index": 0, "links": [11]}
+      ],
+      "title": "LoRA Trigger Word (авто-добавляется в промпт)",
+      "properties": {"Node name for S&R": "PrimitiveStringMultiline"},
+      "widgets_values": ["ohwx subject"],
+      "color": "#233",
+      "bgcolor": "#345"
+    },
+    {
+      "id": 11,
+      "type": "PrimitiveStringMultiline",
+      "pos": [840, 210],
+      "size": [420, 175],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "STRING", "type": "STRING", "slot_index": 0, "links": [12]}
+      ],
+      "title": "User Prompt (опиши сцену и желаемый результат)",
+      "properties": {"Node name for S&R": "PrimitiveStringMultiline"},
+      "widgets_values": ["Candid natural-light portrait photo of a young woman with long platinum blonde hair, realistic skin texture, sharp focus on her face, keeping the composition and lighting of the scene, 35mm photography."]
+    },
+    {
+      "id": 12,
+      "type": "StringConcatenate",
+      "pos": [840, 425],
+      "size": [420, 96],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {"name": "string_a", "type": "STRING", "widget": {"name": "string_a"}, "link": 11},
+        {"name": "string_b", "type": "STRING", "widget": {"name": "string_b"}, "link": 12}
+      ],
+      "outputs": [
+        {"name": "STRING", "type": "STRING", "slot_index": 0, "links": [13]}
+      ],
+      "title": "Склейка: Trigger + User Prompt",
+      "properties": {"Node name for S&R": "StringConcatenate"},
+      "widgets_values": ["", "", ", "]
+    },
+    {
+      "id": 13,
+      "type": "CLIPTextEncode",
+      "pos": [840, 560],
+      "size": [420, 82],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 5},
+        {"name": "text", "type": "STRING", "widget": {"name": "text"}, "link": 13}
+      ],
+      "outputs": [
+        {"name": "CONDITIONING", "type": "CONDITIONING", "slot_index": 0, "links": [14, 15]}
+      ],
+      "title": "Positive Conditioning",
+      "properties": {"Node name for S&R": "CLIPTextEncode"},
+      "widgets_values": [""]
+    },
+    {
+      "id": 14,
+      "type": "ConditioningZeroOut",
+      "pos": [840, 680],
+      "size": [260, 46],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {"name": "conditioning", "type": "CONDITIONING", "link": 15}
+      ],
+      "outputs": [
+        {"name": "CONDITIONING", "type": "CONDITIONING", "slot_index": 0, "links": [16]}
+      ],
+      "title": "Negative (ZeroOut, CFG=1)",
+      "properties": {"Node name for S&R": "ConditioningZeroOut"},
+      "widgets_values": []
+    },
+    {
+      "id": 15,
+      "type": "KSampler",
+      "pos": [1320, 80],
+      "size": [320, 290],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 4},
+        {"name": "positive", "type": "CONDITIONING", "link": 14},
+        {"name": "negative", "type": "CONDITIONING", "link": 16},
+        {"name": "latent_image", "type": "LATENT", "link": 10}
+      ],
+      "outputs": [
+        {"name": "LATENT", "type": "LATENT", "slot_index": 0, "links": [17]}
+      ],
+      "title": "KSampler Img2Img (регулируй denoise!)",
+      "properties": {"Node name for S&R": "KSampler"},
+      "widgets_values": [42, "randomize", 8, 1, "euler", "beta", 0.5],
+      "color": "#322",
+      "bgcolor": "#423"
+    },
+    {
+      "id": 16,
+      "type": "VAEDecodeTiled",
+      "pos": [1320, 415],
+      "size": [320, 150],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {"name": "samples", "type": "LATENT", "link": 17},
+        {"name": "vae", "type": "VAE", "link": 7}
+      ],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "slot_index": 0, "links": [18, 19]}
+      ],
+      "title": "VAEDecodeTiled (защита от OOM)",
+      "properties": {"Node name for S&R": "VAEDecodeTiled"},
+      "widgets_values": [512, 64, 64, 8]
+    },
+    {
+      "id": 17,
+      "type": "SaveImage",
+      "pos": [1700, 80],
+      "size": [420, 480],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 18}
+      ],
+      "outputs": [],
+      "title": "Результат (автосохранение в ComfyUI/output/)",
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["Krea2_Img2Img"]
+    },
+    {
+      "id": 18,
+      "type": "MarkdownNote",
+      "pos": [1320, 600],
+      "size": [800, 195],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Памятка: Классический Img2Img + LoRA (Krea 2)",
+      "properties": {},
+      "widgets_values": [
+        "## Как регулировать `denoise` в KSampler\n- **`0.30 – 0.45`** — мягкая доработка: улучшает кожу/свет/детали и подтягивает черты лица под `ohwx subject`, почти не меняя исходник.\n- **`0.50 – 0.65`** *(по умолчанию `0.50`)* — золотая середина: сохраняет позу, ракурс и свет с исходного фото, но перерисовывает персонажа под твою LoRA + промпт.\n- **`0.70 – 0.85`** — сильная переработка (от исходника остаётся общая композиция и цветовая гамма).\n- **Автосохранение включено:** все картинки сразу сохраняются в `ComfyUI\\output\\Krea2_Img2Img_*.png`."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "MODEL"],
+    [2, 2, 0, 3, 0, "MODEL"],
+    [3, 3, 0, 4, 0, "MODEL"],
+    [4, 4, 0, 15, 0, "MODEL"],
+    [5, 5, 0, 13, 0, "CLIP"],
+    [6, 6, 0, 9, 1, "VAE"],
+    [7, 6, 0, 16, 1, "VAE"],
+    [8, 7, 0, 8, 0, "IMAGE"],
+    [9, 8, 0, 9, 0, "IMAGE"],
+    [10, 9, 0, 15, 3, "LATENT"],
+    [11, 10, 0, 12, 0, "STRING"],
+    [12, 11, 0, 12, 1, "STRING"],
+    [13, 12, 0, 13, 1, "STRING"],
+    [14, 13, 0, 15, 1, "CONDITIONING"],
+    [15, 13, 0, 14, 0, "CONDITIONING"],
+    [16, 14, 0, 15, 2, "CONDITIONING"],
+    [17, 15, 0, 16, 0, "LATENT"],
+    [18, 16, 0, 17, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Модели + LoRA",
+      "bounding": [20, 20, 380, 750],
+      "color": "#3f789e",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Исходник (Img2Img)",
+      "bounding": [420, 20, 380, 680],
+      "color": "#4f8a5b",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "Промпт + Trigger Word",
+      "bounding": [820, 20, 460, 730],
+      "color": "#8a6d3b",
+      "font_size": 22,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
